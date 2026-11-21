@@ -1,0 +1,56 @@
+# Local settings for this checkout of any2bazel-lab. Copy to lab.local.conf, which git ignores.
+# Read by tools/lab_setting.sh as text: NAME=value lines, never executed. No secrets belong here.
+# An environment variable of the same name overrides a line in this file.
+
+# Where your experiments' records live: runs/, verification/, the run index and each study's
+# working files. An absolute path, outside this checkout, usually a git repository of your own.
+# Create it once with:  tools/lab_setting.sh --init-records /path/to/records
+# That also links this checkout's tools/ into it, which makes it the directory you work in.
+# There is no default. The tools refuse to run without it.
+A2B_RECORDS_ROOT=/path/to/your/any2bazel-lab-records
+
+# The version of the client that runs the inner agent (Claude Code is the one the tools drive today).
+# It is a condition of every run, so you decide it and declare it: the first field of
+# `claude --version`. tools/preflight.sh refuses to launch unless the runner's client is this
+# version. Change it between studies, not within one.
+# There is no default.
+A2B_HARNESS_VERSION=
+
+# The outer agent's task list, if you keep one as a file. tools/loop/heartbeat.sh points the agent
+# at it when the lab is idle. An absolute path, or a path relative to the records root.
+# Default: STATUS.md in the records root.
+#A2B_STATUS_FILE=STATUS.md
+
+# The commit of the skill whose comparison scripts judge every run (it must be installed:
+# tools/judge/install_judge.sh). Default: each run's own skill commit. Set it when a study compares
+# runs made with different versions of the skill, so that one differ judges them all.
+#A2B_JUDGE_SHA=
+
+# The caps on all runs together (SECURITY.md section 2), as systemd writes them: memory, swap, CPU
+# (100% is one core) and tasks. tools/caps/install_slice.sh installs them; run it again after a change.
+# Default: worked out from this machine, leaving an eighth of its memory (at least 4 GiB) and an
+# eighth of its cores (at least 2) for everything that is not a run. `tools/lab_setting.sh slice-caps`
+# prints what is in force.
+#A2B_SLICE_MEM_MAX=80G
+#A2B_SLICE_SWAP_MAX=8G
+#A2B_SLICE_CPU_QUOTA=2800%
+#A2B_SLICE_TASKS_MAX=32768
+
+# The Bazel release each run starts with, copied into its cache from your own Bazelisk downloads, and
+# the sha256 of that release's linux-x86_64 binary (the .sha256 file beside the asset on GitHub).
+# Set both or neither. It is a condition of every run: change it between studies, not within one.
+# Default: 9.2.0. Fetch whichever you set once, as yourself: USE_BAZEL_VERSION=<version> bazel version
+#A2B_BAZEL_VERSION=9.2.0
+#A2B_BAZEL_SHA256=7668a95db1250f12c40407251e4e203b4ec8bf39bc495d2f485b2d8c99048694
+
+# The model every inner agent is launched with (`claude --model`), as the full id the client takes
+# and not an alias. It is the operator's choice and a condition of your runs: every run records it,
+# and a study does not change it part-way. `tools/runner/check_runner.sh --auth` checks that the
+# runner's login can use it. tools/metrics.py prices the models it knows; a run on another has its
+# cost reported as unknown.
+# There is no default: the tools refuse to launch until it is set.
+A2B_MODEL=
+
+# Free disk, in GB, below which tools/preflight.sh refuses a launch. Default: 100. Builds fill disks
+# quickly, so lower it knowingly; a wave of runs also stops itself below 50 GB free.
+#A2B_MIN_FREE_GB=100

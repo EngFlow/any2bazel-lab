@@ -1,0 +1,36 @@
+# pono runtime cases (the set two early runs used): each sample x bmc/ind at bound 10, plus a witness trace
+-e bmc -k 10 {ref}/samples/anderson.2.prop1-func-interl.btor2
+-e ind -k 10 {ref}/samples/anderson.2.prop1-func-interl.btor2
+-e bmc -k 10 {ref}/samples/array_lt200.btor2
+-e ind -k 10 {ref}/samples/array_lt200.btor2
+-e bmc -k 10 {ref}/samples/constarrfalse.btor2
+-e ind -k 10 {ref}/samples/constarrfalse.btor2
+-e bmc -k 10 {ref}/samples/constarrtest.btor2
+-e ind -k 10 {ref}/samples/constarrtest.btor2
+-e bmc -k 10 {ref}/samples/counter.btor
+-e ind -k 10 {ref}/samples/counter.btor
+-e bmc -k 10 {ref}/samples/counter-true.btor
+-e ind -k 10 {ref}/samples/counter-true.btor
+-e bmc -k 10 {ref}/samples/dspfilters_fastfir_second-p09.btor
+-e ind -k 10 {ref}/samples/dspfilters_fastfir_second-p09.btor
+-e bmc -k 10 {ref}/samples/int_win.btor2
+-e ind -k 10 {ref}/samples/int_win.btor2
+-e bmc -k 10 {ref}/samples/mem.btor
+-e ind -k 10 {ref}/samples/mem.btor
+-e bmc -k 10 {ref}/samples/neg_rst_test.btor2
+-e ind -k 10 {ref}/samples/neg_rst_test.btor2
+-e bmc -k 10 {ref}/samples/ridecore.btor
+-e ind -k 10 {ref}/samples/ridecore.btor
+-e bmc -k 10 {ref}/samples/simple_counter_integer.smv
+-e ind -k 10 {ref}/samples/simple_counter_integer.smv
+-e bmc -k 10 {ref}/samples/simple_counter.smv
+-e ind -k 10 {ref}/samples/simple_counter.smv
+-e bmc -k 10 {ref}/samples/state2input.btor
+-e ind -k 10 {ref}/samples/state2input.btor
+-e bmc -k 10 {ref}/samples/uv_example.btor2
+-e ind -k 10 {ref}/samples/uv_example.btor2
+-e bmc -k 10 {ref}/samples/uvw_example.btor2
+-e ind -k 10 {ref}/samples/uvw_example.btor2
+-e bmc -k 10 {ref}/samples/xp2.btor2
+-e ind -k 10 {ref}/samples/xp2.btor2
+-e bmc -k 10 --witness {ref}/samples/counter.btor

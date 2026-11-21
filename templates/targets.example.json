@@ -1,0 +1,74 @@
+{
+  "_about": "An example of a study's targets.json with one target, lensfun, as the first lab ran it. Keys beginning with _ are notes; the tools ignore them. How this entry was made: (1) tools/probe/probe_cmake.sh --name lensfun --url <upstream> --commit <commit> --container localhost/a2b-base:current --packages \"libglib2.0-dev zlib1g-dev libpng-dev libxml2-utils\" --configure-args \"-DINSTALL_PYTHON_MODULE=OFF -DBUILD_TESTS=ON\" --out studies/<name>/probes-container; (2) tools/env/build_target_image.sh --study studies/<name> --name lensfun --from-probe, whose last line gives `image` (templates/Containerfile.example is the file it built from); (3) tools/env/validate_target_image.sh --study studies/<name> lensfun <upstream> <commit> -DINSTALL_PYTHON_MODULE=OFF -DBUILD_TESTS=ON, which passed 27 of 27 tests. `scale` is from the probe's probe.json. `smoke` and the Bazel side of any `config_headers` name things in a migration that does not exist yet: leave them out unless the study fixes them beforehand. This entry names no `config_headers`, as the first lab's did not; the check that reads them then says it could not run, where `[]` would say the project has none.",
+  "common": {
+    "intent": "An example study: one pair per project, to see what the skill changes on small CMake projects. The target is fixed by the study's pre-registration and was not chosen for this run. What this project is in the study for is below.",
+    "withheld": [
+      "that this run is one arm of a pair, and what the study asks",
+      "any result of an earlier run on this project",
+      "that the lab builds a reference of its own, runs the tests, compares generated files and judges parity",
+      "the scope triggers listed in this manifest's header, and what SKILL.md says about each",
+      "for the no-skill arm: that a skill for this task exists and was removed from disk"
+    ],
+    "informative": "One run per arm on this project. One pair decides no hypothesis: it adds one project to the pattern the pre-registration describes, whichever way it comes out.",
+    "caps": "width1",
+    "stall_rule": {
+      "idle_min": 60,
+      "no_progress_min": 240
+    }
+  },
+  "targets": {
+    "lensfun": {
+      "upstream": "https://github.com/lensfun/lensfun.git",
+      "commit": "5bfb8d8cb151a3a4068219cfc798f63d0641ff19",
+      "image": "localhost/a2b-env-lensfun:7e1364cd7c3b",
+      "new_run_flags": [
+        "--claude-env",
+        "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 BASH_DEFAULT_TIMEOUT_MS=7200000 BASH_MAX_TIMEOUT_MS=14400000 USE_BAZEL_VERSION=9.2.0"
+      ],
+      "purpose": "A small library with a real test suite and three constructs the skill's scope text lists as not yet supported: two configure_file headers, a required find_package, and a custom command. Behavior is checked by ctest.",
+      "scale": {
+        "translation_units": 40,
+        "targets": 27
+      },
+      "scope_triggers": [
+        {
+          "trigger": "CONFIGURE_FILE",
+          "count": 2,
+          "note": "config.h, lensfun.h",
+          "skill_position": "\"NOT yet supported — warn the user if the project has these: Custom commands / generated code\" (SKILL.md at c1ca1b4, Confirm scope)"
+        },
+        {
+          "trigger": "FIND_PACKAGE",
+          "count": 1,
+          "note": "GLIB2, REQUIRED",
+          "skill_position": "\"NOT yet supported — warn the user if the project has these: Automatic external-dependency resolution\" (SKILL.md at c1ca1b4, Confirm scope)"
+        },
+        {
+          "trigger": "ADD_CUSTOM_COMMAND",
+          "count": 1,
+          "note": "python-package, gated on INSTALL_PYTHON_MODULE (default ON)",
+          "skill_position": "\"NOT yet supported — warn the user if the project has these: Custom commands / generated code\" (SKILL.md at c1ca1b4, Confirm scope)"
+        }
+      ],
+      "prep": null,
+      "reference": {
+        "setup": null,
+        "configure_cmd": null,
+        "cmake_args": [
+          "-DINSTALL_PYTHON_MODULE=OFF",
+          "-DBUILD_TESTS=ON"
+        ],
+        "build_dir": "build"
+      },
+      "tests": {
+        "ctest": true
+      },
+      "ctest_timeout_s": 1800,
+      "runtime": null,
+      "smoke": {
+        "command": "bazel run //tests:test_modifier 2>/dev/null || ./bazel-bin/tests/test_modifier"
+      },
+      "path_map": null
+    }
+  }
+}

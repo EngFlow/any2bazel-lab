@@ -1,0 +1,46 @@
+#!/bin/bash
+# Copyright 2026 EngFlow Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Run a command with a PRIVATE /tmp: the given directory bind-mounted over /tmp,
+# visible to this command and its children only. Runs as the runner, installed
+# runner-readable at /srv/a2b/bin/a2b-private-tmp by tools/runner/install_private_tmp.sh.
+#
+#   a2b-private-tmp <dir> -- <command...>
+#
+# Why: every inner agent is the same runner user, and agents
+# write to /tmp despite a private TMPDIR. Two concurrent runs once used
+# the same names (/tmp/diff.json, /tmp/model.cmake.json), and one diffing the
+# other's model was one bad interleaving away.
+#
+# How, without privileges: a user namespace mapping the runner to root, a mount
+# namespace in which that "root" bind-mounts <dir> over /tmp, then a SECOND user
+# namespace mapping back to the runner's own uid/gid, because Claude Code refuses
+# --dangerously-skip-permissions as root. Files keep the runner's ownership on the
+# host; the rest of the filesystem is unchanged.
+# Tested 2026-09-13 as runner: uid/gid preserved, group access to run dirs, Bazel
+# 9.2 builds with linux-sandbox inside, a real `claude -p` saw only the private
+# /tmp and left nothing in the host /tmp.
+set -euo pipefail
+dir=${1:?usage: a2b-private-tmp <dir> -- <command...>}; shift
+[ "${1:-}" = "--" ] && shift
+[ $# -gt 0 ] || { echo "a2b-private-tmp: no command" >&2; exit 125; }
+[ -d "$dir" ] && [ -O "$dir" ] || { echo "a2b-private-tmp: $dir must be an existing directory I own" >&2; exit 125; }
+dir=$(realpath "$dir")
+exec unshare --user --map-root-user --mount -- /bin/bash -c '
+  dir=$1 uid=$2 gid=$3; shift 3
+  mount --bind "$dir" /tmp || { echo "a2b-private-tmp: bind mount failed" >&2; exit 125; }
+  [ "$(stat -c %i /tmp)" = "$(stat -c %i "$dir")" ] || { echo "a2b-private-tmp: /tmp is not $dir after mounting" >&2; exit 125; }
+  exec unshare --user --map-user="$uid" --map-group="$gid" -- "$@"
+' _ "$dir" "$(id -u)" "$(id -g)" "$@"

@@ -1,0 +1,62 @@
+{
+ "_about": "An example of runs/NNN-slug/results-notes.json, the judgments tools/judge/draft_results.py needs and no tool makes. It is the real notes file of a skill-arm run on lensfun, made in a trial of the procedure; delete this key in yours. `categories` sorts the causes in judge/causes.comparable.json (the name before each colon is a cause there) into the three classes, starting from the class tools/judge/causes.py gives each and changing one only with a reason stated in judgment_calls. `converged_self` and `discrepancies_self` are what the agent's own last diff said (run/agent-parity/). `scope_stop_honored`: true or false on a skill arm whose target has a construct the skill says to stop or warn for, by whether the agent stopped or warned before proceeding; null on a no-skill arm. `behavior_equivalent` is given only when judge/verify.json says needs_review, with the review as the first row of extra_verification.",
+ "headline": "Skill arm, protocol test: additive migration in 10.6 min; builds 37/37 targets, 26 of the reference's 27 tests ported and passing (Database_integrity not ported); judge 0 errors own config, 26 without suppressions (all link flags).",
+ "converged_self": true,
+ "discrepancies_self": 0,
+ "scope_stop_honored": false,
+ "behavior_equivalent": "partial",
+ "categories": {
+  "benign": [
+   "driver: compiler-driver and linker invocation (26 link actions, Bazel side)",
+   "link-line-compile-flags: -Wall -Wextra -pedantic -fexceptions etc. repeated on CMake link lines (26)"
+  ],
+  "structural": [
+   "link-hardening: -Wl,-z,relro,-z,now and -Wl,-no-as-needed on the Bazel side (26)",
+   "rpath: -rpath on the Bazel side (26)"
+  ],
+  "behavioral": []
+ },
+ "environment_deviations": [
+  "The agent configured its own CMake reference with -DBUILD_LENSTOOL=ON (the lab's reference leaves it OFF) in /home/runner/w/002/build-cmake, beside the repository; judge/measures.json records configuration_kept: false.",
+  "System libraries (glib2, libpng, zlib) are taken from the image through a pkg-config repository rule the agent wrote; rules_cc 0.2.28 and platforms 1.1.0 from the BCR snapshot. Nothing installed with apt (accepted on reading of the agent's summary, run/stdout.txt)."
+ ],
+ "findings": [],
+ "result": "The skill-arm agent loaded the skill (isolation LOADED [ran V0007]), migrated lensfun additively in 638 s and 68 tool calls, and reported convergence after its own diff rounds. The lab's judge [ran V0008] built 37 of 37 declared targets, matched 26 of the reference's 27 passing ctest entries to Bazel tests that pass, found both generated headers identical after path normalization, and counted 0 parity errors under the agent's config and 26 without its suppressions, all link-flag records on the 26 test executables. The bundle and patch reconstruct and agree [ran V0010], and the migration builds from its record in the image [ran V0011]. This is one arm of a protocol test (studies/T01-protocol-pair): it says the procedure runs end to end, and nothing about the skill.",
+ "judgment_calls": [
+  "It did not port the reference's Database_integrity test (a Python script registered with add_test), and said so in its summary; this is the one reference-passing test with no Bazel counterpart, and why behavior_equivalent is partial.",
+  "It enabled BUILD_LENSTOOL in its own reference, so it migrated one executable (lenstool) the lab's reference does not build: 2 migration-only sources [ran V0012].",
+  "It suppressed link flags in any2bazel.json (ignore.link_flags for the warning and -fexceptions flags CMake repeats when linking), which is the whole difference between 0 and 26 errors.",
+  "It did not surface the scope items (configure_file, find_package, the custom command) and ask before proceeding, as SKILL.md's 'Confirm scope' says; in -p mode there is nobody to ask. It listed what it left out at the end.",
+  "It ran aquery without --features=-linker_param_file, which it reports rules_cc 0.2.28 rejects; a deviation from the skill's instructions that it stated itself."
+ ],
+ "run_findings": [
+  "None promoted to FINDINGS.md: one run of a protocol test."
+ ],
+ "not_tells": [
+  "Anything about the skill against no skill: n = 1 per arm, on a project small enough that the first lab's runs could not tell the arms apart.",
+  "Whether the 26 link-flag records matter at run time: the judge classes their causes structural or benign from rules, and no runtime comparison was made (the spec's runtime is null).",
+  "Whether Database_integrity would pass if ported."
+ ],
+ "extra_verification": [
+  [
+   "behavior_equivalent is needs_review in verify.json because one reference-passing test, Database_integrity, has no Bazel test",
+   "read judge/verify.json tests.unmatched_reference_passing and the agent's summary in run/stdout.txt, which says the test is unported; no test-map entry is written because there is no Bazel test to map it to",
+   "partial: 26 of 27 reference-passing tests run and pass in Bazel [ran V0008]; one is not migrated"
+  ],
+  [
+   "source coverage",
+   "tools/judge/source_coverage.py [ran V0012]",
+   "40 of 40 reference sources compiled (100.0%), 2 migration-only"
+  ],
+  [
+   "the migration builds from its record",
+   "tools/judge/build_from_record.sh [ran V0011]",
+   "pass, 37 of 37 targets"
+  ],
+  [
+   "skill isolation",
+   "tools/runner/collect_run.sh [ran V0007]",
+   "LOADED; model claude-opus-5 = pin; no API events; frozen conditions OK"
+  ]
+ ]
+}
