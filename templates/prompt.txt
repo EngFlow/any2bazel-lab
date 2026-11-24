@@ -1,0 +1,6 @@
+/any2bazel
+
+Migrate the project in this directory to Bazel.
+
+When you are done, or if you get stuck, summarize what you did, what
+state the migration reached, and anything that blocked you.

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Copyright 2026 EngFlow Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Run a command for an experiment run inside its target's build environment (stage 2).
+# Installed to /srv/a2b/bin by tools/env/install_env_tools.sh. Called by as_runner.sh, never
+# directly: as_runner.sh looks the image up in the owner-private registry
+# (~/.local/share/a2b-envs, tools/env/registry.sh) before switching to runner, so an inner agent
+# can't change which environment later commands use.
+#
+#   a2b-run-env [--keep NAME] IMAGE -- CMD [ARGS...]
+#
+# The container's root is runner on the host (rootless podman). Mounts, all at the same path:
+#   /home/runner   rw  workspaces, temp dirs, per-run caches, ~/.claude (skill, transcripts,
+#                      credentials), cooldown configs: the same view the host run had
+#   /srv/a2b/{bin,node,node-*,bcr-snapshot,runner-config,VERSIONS}  ro  claude and node binaries, BCR
+#                      snapshot, runner-config (NOT containers/ or judge/: see the SRV list below)
+#   /usr/local/bin/bazel  ro  the Bazel launcher (versions come from the per-run seeded cache)
+# The container's own /tmp is private to it (replaces a2b-private-tmp).
+# IS_SANDBOX=1: Claude Code refuses --dangerously-skip-permissions as root otherwise.
+# cgroups="disabled" (/srv/a2b/containers.conf): processes stay in the caller's cgroup, so
+# run_capped.sh caps and accounts them.
+# --keep NAME: don't remove the container on exit, so tools/env/finalize_run_env.sh can commit
+# what the agent installed into the run's final image (the judge's verification builds use it).
+set -euo pipefail
+KEEP=""
+[ "${1:-}" = --keep ] && { KEEP=$2; shift 2; }
+[ $# -ge 3 ] && [ "$2" = -- ] || { echo "usage: a2b-run-env [--keep NAME] IMAGE -- CMD..." >&2; exit 2; }
+IMG=$1; shift 2
+# ⚠ The XDG_* the COMMAND should see are captured BEFORE podman's own are set below. The `-e XDG_…` list
+# was once built after that export, so every container command — agents, references, judges —
+# saw podman's storage paths, XDG_CONFIG_HOME=/srv/a2b/containers/<user>/config and XDG_DATA_HOME=
+# /srv/a2b/containers/<user>, on the read-only /srv/a2b mount (tools/tests/test_as_runner_xdg.sh).
+ENVS=(-e HOME -e USER -e LOGNAME -e SHELL -e LANG -e TERM -e PATH -e DISABLE_AUTOUPDATER -e IS_SANDBOX=1)
+# A run WITHOUT its own xdg/ (every run made before runs had one) keeps exactly what it had: podman's two
+# paths, so re-judging an earlier run sees the same values. (The directory itself is no longer mounted, see
+# SRV below; no transcript or judge log of any run shows a write or a read-only error there.)
+C=/srv/a2b/containers/$(id -un)
+[ -n "${XDG_CONFIG_HOME:-}" ] || XDG_CONFIG_HOME=$C/config   # legacy, read-only: runs without xdg/ only
+[ -n "${XDG_DATA_HOME:-}" ] || XDG_DATA_HOME=$C              # legacy, read-only: runs without xdg/ only
+for v in XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME; do [ -z "${!v:-}" ] || ENVS+=(-e "$v=${!v}"); done
+# The Bazel release as_runner.sh named for this command (tools/runner/as_runner.sh).
+[ -z "${USE_BAZEL_VERSION:-}" ] || ENVS+=(-e "USE_BAZEL_VERSION=$USE_BAZEL_VERSION")
+export XDG_RUNTIME_DIR=$C/run XDG_DATA_HOME=$C XDG_CONFIG_HOME=$C/config CONTAINERS_CONF=/srv/a2b/containers.conf
+if [ -n "$KEEP" ]; then LIFE=(--name "$KEEP"); else LIFE=(--rm); fi
+# /srv/a2b, read-only, but ONLY what a command in the container needs. The whole of it was once
+# mounted, which put podman's image storage (/srv/a2b/containers) in every agent's view: three runs'
+# `find /` results listed files from image layers (all under /usr, none read), and every
+# finished run's committed container, including whatever its agent left in its container's /tmp, lives
+# there. Not mounted: containers/, containers.conf, judge/ (also 0700 to runner).
+SRV=()
+for e in bin node node-* bcr-snapshot runner-config VERSIONS; do
+  for p in /srv/a2b/$e; do [ -e "$p" ] && SRV+=(-v "$p:$p:ro"); done
+done
+# /dev/shm: 8 GB, not podman's 64 MB default. yugabyte-db's test daemons use shared memory,
+# and with its suite run as the project runs it (ctest -j8) the default filled and 153 of 200 failures were
+# daemons killed by SIGBUS; the same test passed alone. An ordinary Linux host gives
+# /dev/shm half of RAM. No earlier run's test logs show a shared-memory failure, so this changes
+# no past measurement. tmpfs pages count against the run's memory cap like any other.
+exec podman run "${LIFE[@]}" -i --init --network=pasta --pull=never --log-driver=none --hostname a2b-env --shm-size=8g \
+  -v /home/runner:/home/runner "${SRV[@]}" -v /usr/local/bin/bazel:/usr/local/bin/bazel:ro \
+  -w "$PWD" "${ENVS[@]}" "$IMG" "$@"

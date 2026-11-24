@@ -1,0 +1,19 @@
+# any2bazel-lab: lets the lab's private-/tmp wrapper create the user namespaces it needs.
+#
+# Ubuntu 24.04 and later restrict unprivileged user namespaces to programs that have an AppArmor
+# profile (kernel.apparmor_restrict_unprivileged_userns = 1). Without this profile the wrapper fails
+# with "unshare: write failed /proc/self/uid_map: Operation not permitted", and no run on the host
+# can start. The profile names the wrapper alone; it does not lift the restriction for anything else.
+# It confines nothing: like Ubuntu's own profile for podman, it exists to give the program a name.
+#
+# Installed to /etc/apparmor.d/ by tools/runner/setup_runner.sh, only where the restriction is on.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile a2b-private-tmp /srv/a2b/bin/a2b-private-tmp flags=(unconfined) {
+  userns,
+
+  # Site-specific additions and overrides. See local/README for details.
+  include if exists <local/a2b-private-tmp>
+}

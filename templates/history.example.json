@@ -1,0 +1,27 @@
+{
+  "about": "An example of conditions/history.json in a records root: what a lab's own past makes true of its early runs. The tools read it (tools/runlib.py, function history). Without the file, or without a key, every rule applies to every run. The run numbers here are made up: this lab began making runs from a study's spec at run 009 and holding them to the spec's frozen conditions, switched account connectors off for its agents at run 005, and adopted the claims lint at run 012. Its waves before a date did not record the machine they ran on, so it says what that was (wave_machine), and one field of its early wave records had another name (wave_field_aliases).",
+  "scaffold_required_from": 9,
+  "frozen_checks_from": 9,
+  "connector_check_from": 5,
+  "claims_lint_scope": [
+    "runs/01[2-9]-*/RESULTS.md",
+    "runs/0[2-9][0-9]-*/RESULTS.md",
+    "runs/[1-9][0-9][0-9]-*/RESULTS.md",
+    "studies/example-study/RESULTS.md"
+  ],
+  "index_notes": {
+    "replicated": "the pre-registered analysis of those is in [studies/example-study/RESULTS.md](studies/example-study/RESULTS.md). ",
+    "conditions": "Counts are all completed runs, made under different conditions: runs 001-004 predate the runner user and the resource caps, and runs 005-008 were made by hand, without a target spec."
+  },
+  "wave_machine": {
+    "cores": 16,
+    "mem_bytes": 67553994752,
+    "slice_mem_max": "56G",
+    "slice_cpu_quota": "1400%"
+  },
+  "wave_field_aliases": {
+    "operator_reported_desktop_unusable": [
+      "desktop_unusable"
+    ]
+  }
+}

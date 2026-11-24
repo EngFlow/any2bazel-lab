@@ -1,0 +1,7 @@
+# Copy to conditions/frozen_snapshots.txt in your records root (tools/lab_setting.sh records-root) when a study needs it.
+# BCR snapshots a study has frozen, which check_cooldowns.sh accepts past its 30-day staleness limit.
+# The limit exists so agents see current module versions; a study that compares runs with earlier ones
+# needs the earlier runs' snapshot instead, so a new module version cannot pass for the skill's effect.
+# One line per snapshot: <commit prefix> <study> <date> <reason>. Remove a line when its study ends.
+# Example (the lab's third study kept its second study's snapshot):
+# 1dc802fa S03-skill-feedback 2026-10-15 the runner's snapshot, as in every S02 run

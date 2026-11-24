@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Copyright 2026 EngFlow Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Run a command inside a lab build environment (a rootless podman container), as the
+# container's root, which is the calling user (runner) on the host. Installed to
+# /srv/a2b/bin by tools/env/install_env_tools.sh; the runner can't read the lab tree.
+#
+#   a2b-in-env IMAGE WORKDIR -- CMD [ARGS...]
+#
+# WORKDIR is bind-mounted at the SAME absolute path, and the command starts in the
+# caller's cwd (which must be inside WORKDIR), so paths in logs and compile_commands.json
+# are identical to a host build. Stdin is passed through (-i).
+#
+# cgroups="disabled" (/srv/a2b/containers.conf): container processes stay in the caller's
+# cgroup, so tools/run_capped.sh caps and accounts them exactly as a host build.
+# Network: pasta (user-mode). Storage: /srv/a2b/containers/<user>/ (its parents must be
+# traversable: rootless podman needs that for the mapped uids, e.g. apt's _apt).
+set -euo pipefail
+[ $# -ge 4 ] && [ "$3" = -- ] || { echo "usage: a2b-in-env IMAGE WORKDIR -- CMD..." >&2; exit 2; }
+IMG=$1; W=$(readlink -f "$2"); shift 3
+case "$(readlink -f "$PWD")/" in "$W"/*) ;; *) echo "a2b-in-env: cwd $PWD is not inside $W" >&2; exit 2 ;; esac
+U=$(id -un); C=/srv/a2b/containers/$U
+export XDG_RUNTIME_DIR=$C/run XDG_DATA_HOME=$C XDG_CONFIG_HOME=$C/config CONTAINERS_CONF=/srv/a2b/containers.conf
+exec podman run --rm -i --network=pasta --pull=never --log-driver=none \
+  -v "$W:$W" -w "$PWD" -e HOME=/root -e LANG=C.UTF-8 "$IMG" "$@"

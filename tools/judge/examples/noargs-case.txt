@@ -1,0 +1,2 @@
+# Run the binary with no arguments (stdin is /dev/null). Used for graphicsgems.
+@noargs
