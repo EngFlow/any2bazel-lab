@@ -223,3 +223,9 @@ without them.
   `ERRATA.md`. Nothing in a frozen pre-registration is edited; it gets a dated amendment.
 - **When you change a tool,** add or extend its test under `tools/tests/` or `tools/judge/tests/`
   and run `tools/tests/run_all.sh`. A script that a job is executing is never edited in place.
+- **A new source file in this repository begins with the Apache 2.0 license header,** copied from
+  any tool, after the `#!` line if there is one. Documents, JSON and YAML files and everything
+  under `templates/` carry none. A pull request fails without it. To check before you push, commit
+  first, because the check lists the files of `HEAD`, and then run
+  `bazel run //infra/internal/check_copyright_headers`. This is the one thing in the repository
+  that Bazel builds.

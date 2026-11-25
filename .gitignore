@@ -3,3 +3,4 @@ __pycache__/
 tools/loop/.heartbeat-state
 lab.local.conf
 .claude/launch.json
+/bazel-*
