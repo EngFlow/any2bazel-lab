@@ -1,7 +1,5 @@
 __pycache__/
 *.pyc
-runs/*/target
 tools/loop/.heartbeat-state
-runs/.alloc.lock
 lab.local.conf
 .claude/launch.json
