@@ -1,0 +1,9 @@
+# On your own machine, Bazel ignores MODULE.bazel.lock.
+#
+# Why: the lab's setup makes Bazel fetch modules from a copy of the registry on your own disk.
+# Bazel would rewrite the lock file to point at that copy, and the change could be committed by
+# mistake.
+#
+# CI does use the lock file. The workflow passes --lockfile_mode=error, which fails unless the
+# committed lock file is exactly right.
+common --lockfile_mode=off
